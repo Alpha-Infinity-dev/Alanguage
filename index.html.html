@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A∀</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:#0f0f1a;color:#fff}
+.top{display:flex;gap:8px;padding:12px;background:#1a1a2e;align-items:center;flex-wrap:wrap;justify-content:center;direction:ltr}
+.logo{font-size:32px;font-weight:900}.logo span{color:#00ff88}
+.main{display:grid;grid-template-columns:1fr 1fr;direction:ltr;height:380px}
+.box{display:flex;flex-direction:column;padding:10px}
+.box b{margin-bottom:6px;color:#fff}
+textarea{flex:1;background:#fff;color:#000;padding:14px;font-size:20px;font-weight:bold;border:3px solid #00ff88;border-radius:10px;direction:ltr;text-align:left;white-space:pre}
+button.run{background:#00ff88;color:#000;border:0;padding:11px 22px;font-size:16px;cursor:pointer;border-radius:8px;font-weight:bold}
+button{padding:10px 14px;cursor:pointer;border-radius:8px;border:0;background:#333;color:#fff}
+select{padding:9px;border-radius:8px;background:#fff;color:#000;min-width:150px}
+.play{margin:0 10px 12px;background:#111;border:1px solid #333;border-radius:10px;padding:10px}
+#gameBox{background:#fff;color:#111;border-radius:8px;min-height:180px;padding:10px}
+#gameText{font-size:26px;font-weight:bold;color:red;min-height:40px;line-height:1.8}
+#timer{color:#fff;font-size:16px}
+@media(max-width:700px){.main{grid-template-columns:1fr;height:auto} textarea{height:230px}}
+</style>
+</head>
+<body>
+<div class="top">
+<div class="logo">A<span>∀</span></div>
+<label id="lblUi">لغة البرنامج:</label>
+<select id="uiLang" onchange="changeUI()"><option value="ar">العربية</option><option value="en">English</option></select>
+<label id="lblTarget">لغة الترجمة:</label>
+<select id="progLang" onchange="runCode()">
+<option value="python">Python</option><option value="javascript">JavaScript</option><option value="typescript">TypeScript</option><option value="java" selected>Java</option><option value="c">C</option><option value="cpp">C++</option><option value="csharp">C#</option><option value="go">Go</option><option value="rust">Rust</option><option value="swift">Swift</option><option value="kotlin">Kotlin</option><option value="php">PHP</option><option value="ruby">Ruby</option><option value="dart">Dart</option><option value="lua">Lua</option><option value="r">R</option><option value="perl">Perl</option><option value="scala">Scala</option><option value="haskell">Haskell</option><option value="sql">SQL</option>
+</select>
+<button class="run" id="runBtn" onclick="runCode()">ترجمة وتشغيل</button>
+<button id="clearBtn" onclick="clearAll()">مسح</button>
+</div>
+<div class="main">
+<div class="box" style="order:1"><b id="lblLeft">⬅ اكتب بلغة A∀ هنا - على اليسار</b><textarea id="inp">p=rd+t5h.amjad</textarea></div>
+<div class="box" style="order:2"><b id="lblRight">الترجمة - على اليمين ➡</b><textarea id="out" readonly></textarea></div>
+</div>
+<div class="play"><b id="lblPlay">تجاربك هنا</b><p id="timer"></p><div id="gameBox"><div id="gameText"></div></div></div>
+<script>
+var UI={
+ar:{ui:"لغة البرنامج:",target:"لغة الترجمة:",run:"ترجمة وتشغيل",clear:"مسح",left:"⬅ اكتب بلغة A∀ هنا - على اليسار",right:"الترجمة - على اليمين ➡",play:"تجاربك هنا",empty:"اكتب شي اولاً!",done:"خلص الوقت"},
+en:{ui:"App Language:",target:"Translate to:",run:"Translate & Run",clear:"Clear",left:"⬅ Write in A∀ here - Left",right:"Translation - Right ➡",play:"Your test here",empty:"Write something first!",done:"Time finished"}
+};
+function changeUI(){
+var l=document.getElementById("uiLang").value;var t=UI[l];
+document.getElementById("lblUi").textContent=t.ui;
+document.getElementById("lblTarget").textContent=t.target;
+document.getElementById("runBtn").textContent=t.run;
+document.getElementById("clearBtn").textContent=t.clear;
+document.getElementById("lblLeft").textContent=t.left;
+document.getElementById("lblRight").textContent=t.right;
+document.getElementById("lblPlay").textContent=t.play;
+document.documentElement.lang=l;
+document.documentElement.dir=l==="ar"?"rtl":"ltr";
+}
+var UNITS={m:"دقيقة",M:"متر",s:"ثانية",h:"ساعة",km:"كيلو متر",cm:"سنتي متر",kg:"كيلو غرام",g:"غرام",c:"سيليزي",l:"لتر",Ml:"ملي لتر"};
+function getSentence(line){var i=line.indexOf(".");return i===-1?"":line.slice(i+1).trim();}
+function parseT(line){var mm=line.match(/t(\d+)(km|cm|kg|Ml|M|s|m|h|g|c|l)/);if(!mm) return {num:5,unit:"m",label:"5 دقيقة"};return {num:parseInt(mm[1]),unit:mm[2],label:mm[1]+" "+(UNITS[mm[2]]||mm[2])};}
+function esc(s){return s.replace(/"/g,'\\"');}
+function translate(lang,s,n,isLoop,t){
+var q='"'+esc(s)+'"';
+if(lang==="python") return isLoop?"for i in range("+n+"):\n    print("+q+")":"print("+q+")";
+if(lang==="javascript") return isLoop?"for (let i = 0; i < "+n+"; i++) {\n  console.log("+q+");\n}":"console.log("+q+");";
+if(lang==="typescript") return isLoop?"for (let i: number = 0; i < "+n+"; i++) {\n  console.log("+q+");\n}":"console.log("+q+");";
+if(lang==="java") return isLoop?"for (int i = 0; i < "+n+"; i++) {\n  System.out.println("+q+");\n}":"System.out.println("+q+");";
+if(lang==="c") return isLoop?"for (int i = 0; i < "+n+"; i++) {\n  printf(\"%s\\n\", "+q+");\n}":"printf(\"%s\\n\", "+q+");";
+if(lang==="cpp") return isLoop?"for (int i = 0; i < "+n+"; i++) {\n  std::cout << "+q+" << std::endl;\n}":"std::cout << "+q+" << std::endl;";
+if(lang==="csharp") return isLoop?"for (int i = 0; i < "+n+"; i++) {\n  Console.WriteLine("+q+");\n}":"Console.WriteLine("+q+");";
+if(lang==="go") return isLoop?"for i := 0; i < "+n+"; i++ {\n  fmt.Println("+q+")\n}":"fmt.Println("+q+")";
+if(lang==="rust") return isLoop?"for _ in 0.."+n+" {\n  println!("+q+");\n}":"println!("+q+");";
+if(lang==="swift") return isLoop?"for _ in 0..<"+n+" {\n  print("+q+")\n}":"print("+q+")";
+if(lang==="kotlin") return isLoop?"repeat("+n+") {\n  println("+q+")\n}":"println("+q+")";
+if(lang==="php") return isLoop?"for ($i = 0; $i < "+n+"; $i++) {\n  echo "+q+" . PHP_EOL;\n}":"echo "+q+" . PHP_EOL;";
+if(lang==="ruby") return isLoop?+n+".times do\n  puts "+q+"\nend":"puts "+q;
+if(lang==="dart") return isLoop?"for (var i = 0; i < "+n+"; i++) {\n  print("+q+");\n}":"print("+q+");";
+if(lang==="lua") return isLoop?"for i = 1, "+n+" do\n  print("+q+")\nend":"print("+q+")";
+if(lang==="r") return isLoop?"for (i in 1:"+n+") {\n  print("+q+")\n}":"print("+q+")";
+if(lang==="perl") return isLoop?"for (1.."+n+") {\n  print "+q+" . \"\\n\";\n}":"print "+q+" . \"\\n\";";
+if(lang==="scala") return isLoop?"for (_ <- 1 to "+n+") {\n  println("+q+")\n}":"println("+q+")";
+if(lang==="haskell") return isLoop?"mapM_ (\\_ -> putStrLn "+q+") [1.."+n+"]":"putStrLn "+q;
+if(lang==="sql") return isLoop?"SELECT "+q+" FROM generate_series(1, "+n+");":"SELECT "+q+" AS result;";
+return "";
+}
+function toSeconds(t){if(t.unit==="s") return t.num;if(t.unit==="m") return t.num*60;if(t.unit==="h") return t.num*3600;return t.num*60;}
+var timerInterval=null;
+function startTimer(sec,label){
+var left=sec;document.getElementById("timer").textContent="يبقى: "+label;clearInterval(timerInterval);
+timerInterval=setInterval(function(){left--;var mm=String(Math.floor(left/60)).padStart(2,"0");var ss=String(left%60).padStart(2,"0");document.getElementById("timer").textContent="يبقى: "+label+" | "+mm+":"+ss;if(left<=0){clearInterval(timerInterval);document.getElementById("gameText").innerHTML="";document.getElementById("timer").textContent=UI[document.getElementById("uiLang").value].done+": "+label;}},1000);
+}
+function runCode(){
+var lang=document.getElementById("progLang").value;
+var inp=document.getElementById("inp").value.trim();
+var cur=UI[document.getElementById("uiLang").value];
+if(!inp){document.getElementById("out").value=cur.empty;return;}
+var lines=inp.split("\n");var out=[];var html=[];var lastT={num:5,unit:"m",label:"5 دقيقة"};
+for(var k=0;k<lines.length;k++){
+var line=lines[k].trim();if(!line) continue;
+var t=parseT(line);lastT=t;
+if(line.startsWith("p=")){var s=getSentence(line)||"هلا";out.push(translate(lang,s,1,false,t));html.push(s);}
+else if(line.startsWith("l=")){var s2=getSentence(line)||"هلا";var lm=line.match(/l(\d+)/);var n=lm?parseInt(lm[1]):6;out.push(translate(lang,s2,n,true,t));for(var i=0;i<n;i++) html.push(s2);}
+else {out.push(translate(lang,line,1,false,t));html.push(line);}
+}
+document.getElementById("out").value=out.join("\n\n");
+var el=document.getElementById("gameText");el.innerHTML=html.join("<br>");el.style.color="red";
+if(html.length) startTimer(toSeconds(lastT),lastT.label);
+}
+function clearAll(){document.getElementById("inp").value="";document.getElementById("out").value="";document.getElementById("gameText").innerHTML="";document.getElementById("timer").textContent="";clearInterval(timerInterval);}
+window.onload=function(){runCode();};
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+</body>
+</html>
